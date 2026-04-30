@@ -1,0 +1,40 @@
+[package]
+name = "jq-adm-controller"
+version = "1.0.0"
+edition = "2024"
+default-run = "jq-adm-controller"
+description = "The jq admission controller"
+homepage = "https://github.com/wdonne/jq-adm-controller"
+repository = "https://github.com/wdonne/jq-adm-controller"
+license = "BSD-2-Clause"
+readme = "README.md"
+keywords = ["kubernetes", "admission", "controller", "jq"]
+exclude = ["*.iml"]
+
+[[bin]]
+doc = false
+name = "crdgen"
+path = "src/crdgen.rs"
+
+[dependencies]
+kube = { version = "3.1.0", features = ["runtime", "derive", "client"] }
+k8s-openapi = { version = "0.27.1", features = ["v1_31"] }
+schemars = "1.2.1"
+serde = "1.0.228"
+serde_json = "1.0.149"
+serde_yaml = "0.9.34+deprecated"
+kube-operator-util = { version = "1.1.0" }
+tokio = { version = "1.52.1", features = ["full"] }
+log = "0.4.29"
+thiserror = "2.0.18"
+anyhow = "1.0.102"
+futures = "0.3.32"
+rustls = { version = "0.23.37", features = ["ring"] }
+env_logger = "0.11.10"
+kube-runtime = "3.1.0"
+kube-core = "3.1.0"
+salvo = { version = "0.93.0", features = ["rustls", "force-https"] }
+immutable-json = { version = "1.1.0", features = ["jaq", "patch"] }
+generic-builders = "1.0.0"
+take-until = "0.2.0"
+base64 = "0.22.1"
