@@ -4,7 +4,6 @@ mod resource;
 use crate::error::OperatorError::{BadRequest, Missing, NotBoolean, NotObject, Policy};
 use crate::error::{watch_error, OperatorError};
 use crate::resource::{MutatingPolicy, ValidatingPolicy};
-use anyhow::Result;
 use base64::prelude::BASE64_STANDARD;
 use base64::Engine;
 use futures::future::join5;
@@ -50,6 +49,7 @@ use tokio::time::sleep;
 const BACK_OFF: Duration = Duration::from_secs(5);
 const CONTROLLER: &str = "jq-adm-controller";
 const INTERVAL: Duration = Duration::from_secs(60);
+const VERSION: &str = "1.0.1";
 
 trait Named {
     fn name(&self) -> Result<String, OperatorError>;
@@ -327,8 +327,6 @@ async fn extract_request(req: &mut Request) -> Result<(Object, String, Object), 
 
 #[tokio::main]
 async fn main() -> Result<(), OperatorError> {
-    const VERSION: &str = "1.0.0";
-
     env_logger::init();
     default_provider()
         .install_default()
