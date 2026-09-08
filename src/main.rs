@@ -2,10 +2,10 @@ mod error;
 mod resource;
 
 use crate::error::OperatorError::{BadRequest, Missing, NotBoolean, NotObject, Policy};
-use crate::error::{watch_error, OperatorError};
+use crate::error::{OperatorError, watch_error};
 use crate::resource::{MutatingPolicy, ValidatingPolicy};
-use base64::prelude::BASE64_STANDARD;
 use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use futures::future::join5;
 use futures::{StreamExt, TryStreamExt};
 use generic_builders::immutable::Builder;
@@ -18,9 +18,9 @@ use k8s_openapi::api::core::v1::ObjectReference;
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 use kube::{Api, Client};
 use kube_core::{Resource, ResourceExt};
-use kube_operator_util::status::{is_not_ready, patch_status, Patchable};
+use kube_operator_util::status::{Patchable, is_not_ready, patch_status};
 use kube_operator_util::util::{
-    error_event, report_reconciliation, serial_controller, should_reconcile, GetObjectMeta,
+    GetObjectMeta, error_event, report_reconciliation, serial_controller, should_reconcile,
 };
 use kube_runtime::controller::Action;
 use kube_runtime::events::{Recorder, Reporter};
@@ -29,13 +29,13 @@ use kube_runtime::watcher::Event;
 use log::debug;
 use log::info;
 use rustls::crypto::ring::default_provider;
-use salvo::conn::rustls::{Keycert, RustlsConfig};
 use salvo::conn::TcpListener;
+use salvo::conn::rustls::{Keycert, RustlsConfig};
 use salvo::force_https::ForceHttps;
+use salvo::http::StatusCode;
 use salvo::http::header::CONTENT_TYPE;
 use salvo::http::mime::JSON;
-use salvo::http::StatusCode;
-use salvo::{handler, Listener, Request, Response, Router, Server, Service};
+use salvo::{Listener, Request, Response, Router, Server, Service, handler};
 use serde::de::DeserializeOwned;
 use std::collections::HashMap;
 use std::fmt::Debug;
@@ -49,7 +49,7 @@ use tokio::time::sleep;
 const BACK_OFF: Duration = Duration::from_secs(5);
 const CONTROLLER: &str = "jq-adm-controller";
 const INTERVAL: Duration = Duration::from_secs(60);
-const VERSION: &str = "1.0.1";
+const VERSION: &str = "1.0.2";
 
 trait Named {
     fn name(&self) -> Result<String, OperatorError>;
