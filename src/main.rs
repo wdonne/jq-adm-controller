@@ -26,8 +26,7 @@ use kube_runtime::controller::Action;
 use kube_runtime::events::{Recorder, Reporter};
 use kube_runtime::watcher;
 use kube_runtime::watcher::Event;
-use log::debug;
-use log::info;
+use log::{debug, error, info};
 use rustls::crypto::ring::default_provider;
 use salvo::conn::TcpListener;
 use salvo::conn::rustls::{Keycert, RustlsConfig};
@@ -49,7 +48,7 @@ use tokio::time::sleep;
 const BACK_OFF: Duration = Duration::from_secs(5);
 const CONTROLLER: &str = "jq-adm-controller";
 const INTERVAL: Duration = Duration::from_secs(60);
-const VERSION: &str = "1.0.2";
+const VERSION: &str = "1.0.3";
 
 trait Named {
     fn name(&self) -> Result<String, OperatorError>;
@@ -143,7 +142,13 @@ impl MutatingController {
                 match matches(&compiled.match_expression, &compiled.name, body.clone()) {
                     Ok(true) => (Some(compiled), None),
                     Ok(false) => (None, None),
-                    Err(e) => (None, Some(e.to_string())),
+                    Err(e) => (
+                        None,
+                        Some(format!(
+                            "mutating policy {} match {}: {}",
+                            compiled.name, body, e
+                        )),
+                    ),
                 }
             })
             .take_until(|(_, error_message)| error_message.is_some())
@@ -157,6 +162,7 @@ impl MutatingController {
         {
             let response = admission_response(&uid, false, None, None, Some(error_message));
             debug!("Mutate response: {0}", response);
+            error!("Mutation failed: {}", error_message);
             resp.write_body(response)?;
             Ok(())
         } else {
@@ -176,7 +182,13 @@ impl MutatingController {
                 Some(m) => {
                     match mutate(&compiled.transform_expression, &compiled.name, m.clone()) {
                         Ok(v) => (Some(v), None),
-                        Err(e) => (None, Some(e.to_string())),
+                        Err(e) => (
+                            None,
+                            Some(format!(
+                                "mutating policy {} transform {}: {}",
+                                compiled.name, m, e
+                            )),
+                        ),
                     }
                 }
                 None => (None, error),
@@ -191,7 +203,10 @@ impl MutatingController {
                 Some(&patch(&object.clone(), &mutated)),
                 None,
             ),
-            (None, Some(e)) => admission_response(uid, false, None, None, Some(&e)),
+            (None, Some(e)) => {
+                error!("Mutation failed: {}", e);
+                admission_response(uid, false, None, None, Some(&e))
+            }
             _ => admission_response(uid, false, None, None, Some(&"unknown result".to_string())),
         };
 
@@ -213,7 +228,11 @@ impl ValidatingController {
             .map(
                 |compiled| match matches(&compiled.expression, &compiled.name, body.clone()) {
                     Ok(b) => (b, Some(&compiled.name), None),
-                    Err(e) => (false, Some(&compiled.name), Some(e.to_string())),
+                    Err(e) => (
+                        false,
+                        Some(&compiled.name),
+                        Some(format!("validating policy {}: {}", compiled.name, e)),
+                    ),
                 },
             )
             .take_until(|(result, _, _)| !result)
@@ -221,7 +240,13 @@ impl ValidatingController {
             .unwrap_or((true, None, None));
 
         prepare_response(resp);
+
         let response = admission_response(&uid, result, policy, None, error_message.as_ref());
+
+        if let Some(e) = error_message {
+            error!("Validation failed: {}", e);
+        }
+
         debug!("Validate response: {0}", response);
         resp.write_body(response)?;
         Ok(())
